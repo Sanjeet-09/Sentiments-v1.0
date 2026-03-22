@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sentiments | Indian Stock Market Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #6366f1;
+            --accent: #10b981;
+            --error: #ef4444;
+            --background: #0f172a;
+            --card: #1e293b;
+            --text: #f8fafc;
+            --text-dim: #94a3b8;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ─────────────────────────────────────────────
+           Layout & Styles
+        ───────────────────────────────────────────── */
+        header {
+            padding: 2rem;
+            text-align: center;
+            background: linear-gradient(135deg, #1e1b4b 0%, #0f172a 100%);
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            letter-spacing: -1px;
+            background: linear-gradient(to right, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            color: var(--text-dim);
+            font-size: 1.1rem;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* ─────────────────────────────────────────────
+           Search Section
+        ───────────────────────────────────────────── */
+        .search-container {
+            display: flex;
+            gap: 1rem;
+            max-width: 600px;
+            margin: 0 auto 3rem;
+            position: relative;
+        }
+
+        input {
+            flex: 1;
+            background: var(--card);
+            border: 1px solid var(--border);
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            color: var(--text);
+            font-size: 1.1rem;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+        }
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 0 2rem;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            background: #1d4ed8;
+        }
+
+        /* ─────────────────────────────────────────────
+           Results Display
+        ───────────────────────────────────────────── */
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: 0.5s ease-out;
+        }
+
+        .results-grid.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+
+        .card h3 {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
+
+        .metric-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+        }
+
+        .metric-sub {
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .badge-bullish { background: rgba(16, 185, 129, 0.2); color: #34d399; }
+        .badge-bearish { background: rgba(239, 68, 68, 0.2); color: #f87171; }
+        .badge-neutral { background: rgba(148, 163, 184, 0.2); color: #cbd5e1; }
+
+        /* ─────────────────────────────────────────────
+           Forecast Card
+        ───────────────────────────────────────────── */
+        .forecast-card {
+            grid-column: 1 / -1;
+            padding: 2rem;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(99, 102, 241, 0.1));
+            border: 1px solid rgba(37, 99, 235, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .forecast-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .confidence-bar {
+            height: 10px;
+            width: 200px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 70%;
+            transition: 1s ease-in-out;
+        }
+
+        /* ─────────────────────────────────────────────
+           Visual feedback
+        ───────────────────────────────────────────── */
+        #loading {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            display: none;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+
+        .pulse { animation: pulse 1.5s infinite ease-in-out; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Sentiments</h1>
+        <p class="subtitle">Predicting Indian Stock Market Movements with Reddit Crowd Intelligence</p>
+    </header>
+
+    <main>
+        <div class="search-container">
+            <input type="text" id="stockSearch" placeholder="Enter stock symbol (e.g. RELIANCE, TCS, ZOMATO)..." list="stockOptions">
+            <datalist id="stockOptions"></datalist>
+            <button id="searchBtn">Analyze</button>
+            <div id="loading" class="pulse">Processing...</div>
+        </div>
+
+        <div id="results" class="results-grid">
+            <!-- Metric Card 1: Sentiment -->
+            <div class="card">
+                <h3>Current Sentiment</h3>
+                <div class="metric-value" id="sentimentLabel">-</div>
+                <div class="metric-sub">Mean Score: <span id="sentimentScore">0.00</span></div>
+            </div>
+
+            <!-- Metric Card 2: Discussion Volume -->
+            <div class="card">
+                <h3>Social Volume</h3>
+                <div class="metric-value" id="mentionCount">0</div>
+                <div class="metric-sub">Subreddit Mentions</div>
+            </div>
+
+            <!-- Metric Card 3: Community Mood -->
+            <div class="card">
+                <h3>Crowd Consensus</h3>
+                <div style="margin-top: 10px;">
+                    <span id="consensusBadge" class="badge badge-neutral">Neutral</span>
+                </div>
+                <div class="metric-sub" id="consensusMetrics">0% Bullish | 0% Bearish</div>
+            </div>
+
+            <!-- Price Chart Card -->
+            <div class="card" style="grid-column: 1 / -1; padding-bottom: 2rem;">
+                <h3>Real-Time Price Trend (Last 30 Days)</h3>
+                <div style="height: 350px;">
+                    <canvas id="priceChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Forecast Card -->
+            <div class="card forecast-card">
+                <div>
+                    <div class="forecast-title">
+                        <span id="forecastIcon">🔮</span> 
+                        Future Forecast: <span id="predictedDir">-</span>
+                    </div>
+                    <p id="forecastReasoning" style="color: var(--text-dim); font-size: 0.95rem; max-width: 600px;">
+                        Loading trend predictive models...
+                    </p>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.9rem; color: var(--text-dim);">Confidence Score</div>
+                    <div id="confidenceValue" style="font-size: 1.5rem; font-weight: 700; color: var(--primary);">0%</div>
+                    <div class="confidence-bar"><div id="confidenceFill" class="confidence-fill"></div></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const searchInput = document.getElementById('stockSearch');
+        const searchBtn = document.getElementById('searchBtn');
+        const resultsGrid = document.getElementById('results');
+        const loading = document.getElementById('loading');
+        let currentChart = null;
+
+        // Fetch list of available stocks for autocomplete
+        fetch('/api/stocks')
+            .then(res => res.json())
+            .then(data => {
+                const list = document.getElementById('stockOptions');
+                data.forEach(stock => {
+                    const opt = document.createElement('option');
+                    opt.value = stock;
+                    list.appendChild(opt);
+                });
+            });
+
+        const updatePriceChart = (dates, prices, symbol) => {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            
+            if(currentChart) {
+                currentChart.destroy();
+            }
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+            gradient.addColorStop(0, 'rgba(37, 99, 235, 0.4)');
+            gradient.addColorStop(1, 'rgba(37, 99, 235, 0)');
+
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [{
+                        label: `${symbol} Closing Prices`,
+                        data: prices,
+                        borderColor: '#60a5fa',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        backgroundColor: gradient,
+                        pointRadius: 0,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#94a3b8' }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#94a3b8', maxTicksLimit: 7 }
+                        }
+                    }
+                }
+            });
+        };
+
+        searchBtn.onclick = () => {
+            const symbol = searchInput.value.trim().toUpperCase();
+            if(!symbol) return;
+
+            loading.style.display = 'block';
+            resultsGrid.classList.remove('visible');
+
+            // 1. Fetch Sentiment Analysis
+            fetch(`/api/stock/${symbol}`)
+                .then(res => res.json())
+                .then(data => {
+                    if(data.error) {
+                        alert("No sentiment data for this stock. Try RELIANCE, TCS, or ZOMATO.");
+                        loading.style.display = 'none';
+                        return;
+                    }
+
+                    const d = data.details;
+                    const f = data.forecast;
+
+                    // Update UI
+                    document.getElementById('sentimentLabel').textContent = d.dominant_sentiment;
+                    document.getElementById('sentimentScore').textContent = d.avg_sentiment.toFixed(3);
+                    document.getElementById('mentionCount').textContent = d.mention_count;
+                    
+                    const badge = document.getElementById('consensusBadge');
+                    badge.textContent = d.dominant_sentiment;
+                    badge.className = `badge badge-${d.dominant_sentiment.toLowerCase()}`;
+                    
+                    document.getElementById('consensusMetrics').textContent = 
+                        `${d.bullish_pct}% Bullish | ${d.bearish_pct}% Bearish`;
+
+                    // Update Forecast
+                    document.getElementById('predictedDir').textContent = f.direction;
+                    document.getElementById('predictedDir').style.color = 
+                        f.direction === 'Up' ? '#10b981' : (f.direction === 'Down' ? '#ef4444' : '#94a3b8');
+                    document.getElementById('forecastReasoning').textContent = f.reasoning;
+                    document.getElementById('confidenceValue').textContent = Math.round(f.confidence * 100) + '%';
+                    document.getElementById('confidenceFill').style.width = Math.round(f.confidence * 100) + '%';
+                    document.getElementById('forecastIcon').textContent = f.direction === 'Up' ? '🚀' : (f.direction === 'Down' ? '📉' : '⏳');
+
+                    // 2. Fetch Price History
+                    return fetch(`/api/price/${symbol}`);
+                })
+                .then(res => res ? res.json() : null)
+                .then(priceData => {
+                    if(priceData && !priceData.error) {
+                        updatePriceChart(priceData.dates, priceData.prices, symbol);
+                    }
+                    
+                    loading.style.display = 'none';
+                    resultsGrid.classList.add('visible');
+                })
+                .catch(err => {
+                    console.error(err);
+                    loading.style.display = 'none';
+                });
+        };
+
+        // Allow Enter key to trigger search
+        searchInput.onkeypress = (e) => {
+            if(e.key === 'Enter') searchBtn.click();
+        };
+    </script>
+</body>
+</html>

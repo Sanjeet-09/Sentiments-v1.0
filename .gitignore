@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Data and Reports (Large files)
+data/
+reports/*.png
+reports/pipeline.log
+
+# Operating System
+.DS_Store
+Thumbs.db
